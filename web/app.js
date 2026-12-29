@@ -562,4 +562,4 @@ async function boot() {
   main.hidden=false
   render()
 }
-boot().catch(toast)
+boot().then(()=>{ document.body.dataset.ready='1' }).catch(toast)

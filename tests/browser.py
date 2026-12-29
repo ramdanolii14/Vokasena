@@ -30,11 +30,11 @@ async def test(tmp):
             async def login(email, width):
                 pg = await browser.new_page(viewport={'width':width, 'height':800})
                 pg.set_default_timeout(8000)
-                pg.on('pageerror',lambda e: errors.append(str(e)))
+                pg.on('pageerror',lambda e: (print('Page error',e),errors.append(str(e))))
                 pg.on('console',lambda msg: print(msg.text[:200]) if msg.type=='error' else None)
                 await pg.goto(origin)
-                await pg.wait_for_function('navigator.serviceWorker.controller !== null')
-                await pg.wait_for_timeout(250)
+                await pg.wait_for_selector("body[data-ready]")
+                await pg.wait_for_selector('#submit')
                 if os.getenv('UI_CAPTURE'):
                     await pg.screenshot(path='/tmp/login'+str(width)+'.png')
                 await pg.fill('#email',email)

@@ -1,11 +1,11 @@
 import asyncio
 import base64
-import functools
+
 import json
 import logging
 import os
 import re
-import secrets
+
 import smtplib
 import ssl
 import time
@@ -115,7 +115,7 @@ class Relay:
         check(req.content_length is not None and req.content_length <= 80000, 'Terlalu besar', 413)
         d = await asyncio.wait_for(req.json(), 10)
         check(isinstance(d, dict))
-        run = functools.partial(self.run)
+        run = self.run
         if op in ('code', 'login'):
             email = email_of(d)
             self.limits.hit((op, req['ip']), 12 if op == 'code' else 40)
