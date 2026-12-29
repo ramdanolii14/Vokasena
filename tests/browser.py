@@ -2,7 +2,7 @@
 import asyncio
 import os
 import secrets
-import shutil
+
 from tempfile import TemporaryDirectory
 
 from aiohttp import web
@@ -55,11 +55,11 @@ async def test(tmp):
             await b.wait_for_selector('#list .badge')
             await a.wait_for_selector('[title="Terkirim"]')
             await b.click('#list .item')
-            await b.get_by_text('Halo, pesan pertama',exact=True).wait_for()
+            await b.locator('#thread').get_by_text('Halo, pesan pertama',exact=True).wait_for()
             await a.wait_for_selector('[title="Dibaca"]')
             await b.fill('#message','Terdengar jelas!')
             await b.press('#message','Enter')
-            await a.get_by_text('Terdengar jelas!',exact=True).wait_for()
+            await a.locator('#thread').get_by_text('Terdengar jelas!',exact=True).wait_for()
             print("Delivery + read OK")
             await a.click('#attach')
             await a.get_by_text('Polling',exact=True).click()
@@ -88,7 +88,7 @@ async def test(tmp):
                 await b.screenshot(path='/tmp/mobile.png')
             await b.reload()
             await b.click('#list .item')
-            await b.get_by_text('Halo, pesan pertama',exact=True).wait_for()
+            await b.locator('#thread').get_by_text('Halo, pesan pertama',exact=True).wait_for()
             await a.click('#video')
             await b.click('#answer',timeout=16000)
             await expect(a.locator('#phase')).to_have_text('Terhubung',timeout=20000)

@@ -14,6 +14,7 @@ jobs:
           sudo systemctl start postgresql
           sudo -u postgres createuser "$USER"
           sudo -u postgres createdb -O "$USER" vokasena_ci
+          sudo -u postgres createdb -O "$USER" vokasena_browser
           pip install -r requirements.txt
           TEST_DATABASE_URL='dbname=vokasena_ci' python -m unittest discover -s tests -v
       - name: Browser flows
@@ -21,4 +22,11 @@ jobs:
         run: |
           pip install playwright
           python -m playwright install --only-shell chromium
-          TEST_DATABASE_URL='dbname=vokasena_ci' PYTHONPATH=. python tests/browser.py
+          TEST_DATABASE_URL='dbname=vokasena_browser' PYTHONPATH=. python tests/browser.py
+      - name: Loopback capacity smoke test
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[capacity]')
+        timeout-minutes: 5
+        run: |
+          sudo -u postgres createdb -O "$USER" vokasena_capacity
+          ulimit -n 65536
+          TEST_DATABASE_URL='dbname=vokasena_capacity' PYTHONPATH=. python -u tests/capacity.py

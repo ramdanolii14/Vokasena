@@ -18,6 +18,8 @@ from aiohttp import web, WSMsgType
 from storage import ROOT, Storage, Error, check, uid, CHUNK
 
 log = logging.getLogger("vokasena")
+IP_KEY = web.RequestKey('ip', str)
+TOKEN_KEY = web.RequestKey('token', str)
 EMAIL = re.compile(r"[a-z0-9][a-z0-9_.+-]{0,63}@[a-z0-9.-]+\.[a-z]{2,63}")
 CSP = ("default-src 'self'; object-src 'none'; frame-ancestors 'none'; "
        "base-uri 'none'; form-action 'self'; img-src 'self' https: blob:; "
@@ -90,8 +92,8 @@ class Relay:
                 if os.getenv('TRUST_LOCAL_PROXY') == '1' and ip in ('127.0.0.1', '::1'):
                     ip = req.headers.get('X-Real-IP', ip)
                 self.limits.hit(('ip', ip), 6000)
-                req['ip'] = ip
-                req['token'] = req.cookies.get('vs', '')
+                req[IP_KEY] = ip
+                req[TOKEN_KEY] = req.cookies.get('vs', '')
             response = await handler(req)
         except Error as e:
             response = web.json_response({'error': e.reason}, status=e.status)
@@ -110,7 +112,7 @@ class Relay:
         return response
 
     async def api(self, req):
-        op, token, db = req.match_info['op'], req['token'], self.db
+        op, token, db = req.match_info['op'], req[TOKEN_KEY], self.db
         check(req.content_type == 'application/json', 'JSON diperlukan')
         check(req.content_length is not None and req.content_length <= 80000, 'Terlalu besar', 413)
         d = await asyncio.wait_for(req.json(), 10)
@@ -118,7 +120,7 @@ class Relay:
         run = self.run
         if op in ('code', 'login'):
             email = email_of(d)
-            self.limits.hit((op, req['ip']), 12 if op == 'code' else 40)
+            self.limits.hit((op, req[IP_KEY]), 12 if op == 'code' else 40)
             if op == 'code':
                 self.limits.hit('mail', 300)
                 async with self.mail_slots:
@@ -172,7 +174,7 @@ class Relay:
         return web.json_response(result)
 
     async def chunk(self, req):
-        token = req['token']
+        token = req[TOKEN_KEY]
         mid, i = uid(req.match_info['id']), int(req.match_info['index'])
         self.limits.hit(('chunk', token), 5000)
         async with self.transfer:
@@ -187,7 +189,7 @@ class Relay:
             return web.Response(body=data)
 
     async def live(self, req):
-        user = await self.run(self.db.who, req['token'])
+        user = await self.run(self.db.who, req[TOKEN_KEY])
         ident = user['id']
         check(len(self.sockets[ident]) < 4, 'Terlalu banyak koneksi', 429)
         ws = web.WebSocketResponse(heartbeat=40, max_msg_size=128, compress=False)

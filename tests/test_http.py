@@ -1,3 +1,4 @@
+import io
 import secrets
 import tempfile
 import os
@@ -49,7 +50,7 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_size_header(self):
         path='/api/media/'+'a'*32+'/0'
-        r=await self.client.put(path, data=bytes(CHUNK+29), headers=self.headers)
+        r=await self.client.put(path, data=io.BytesIO(bytes(CHUNK+29)), headers=self.headers)
         self.assertEqual(r.status,413)
         r=await self.client.put(path, data=bytes(100), headers={**self.headers,'Content-Encoding':'gzip'})
         self.assertEqual(r.status,413)
