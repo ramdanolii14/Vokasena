@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#be2039">
+  <title>Vokasena</title>
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <section id="login">
+    <div class="poster">
+      <div class="brand"><img src="/icon.svg" alt="">Vokasena</div>
+      <svg class="art" viewBox="0 0 360 270" aria-hidden="true">
+        <g transform="rotate(-11 120 130)">
+          <path fill="#262329" d="M64 40H207Q245 40 245 78V140Q245 178 207 178H110L58 210L63 178Q24 178 24 140V78Q24 40 64 40"/>
+          <path fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" d="M69 116v-11m23 26V91m23 56V74m23 58V90m23 31v-21m23 13v-7"/>
+        </g>
+        <g transform="rotate(10 234 170)">
+          <path fill="#fff" d="M178 102H292Q330 102 330 140V186Q330 224 292 224L298 252L252 224H178Q140 224 140 186V140Q140 102 178 102"/>
+          <path stroke="#c5213e" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="m190 165 20 20 43-49m-8 44 6 5 39-49"/>
+        </g>
+      </svg>
+      <h1>Dekat lewat<br>setiap pesan.</h1>
+    </div>
+    <form id="auth">
+      <div class="brand"><img src="/icon.svg" alt="">Vokasena</div>
+      <h2>Selamat datang</h2>
+      <p id="hint">Masuk atau buat akun dengan alamat emailmu.</p>
+      <label>Email<input id="email" type="email" autocomplete="email" placeholder="nama@contoh.id" required></label>
+      <label id="codebox" hidden>Kode verifikasi<input id="otp" inputmode="numeric" pattern="[0-9]{8}" autocomplete="one-time-code" maxlength="8" placeholder="8 digit"></label>
+      <button class="primary" id="submit">Kirim kode</button>
+      <button type="button" id="reset" hidden>Ganti email</button>
+      <small id="notice">Kunci privat tersimpan di perangkat ini. Gunakan perangkat yang sama saat masuk kembali.</small>
+    </form>
+  </section>
+  <main hidden>
+    <aside>
+      <header><div class="brand"><img src="/icon.svg" alt="">Vokasena</div><span id="status"></span><button id="profile" title="Profil"></button></header>
+      <div class="section"><h2 id="title">Chat</h2><button id="new" class="primary"></button></div>
+      <label class="search"><i data-i="search"></i><input id="search" type="search" placeholder="Cari nama atau email" aria-label="Cari"></label>
+      <div id="list"></div>
+      <nav></nav>
+    </aside>
+    <section id="welcome"><img src="/icon.svg" alt=""><h2>Vokasena</h2><p>Pilih percakapan atau mulai chat baru.</p><button class="primary" id="first">Mulai chat</button></section>
+    <section id="room" hidden>
+      <header><button id="back" title="Kembali"></button><button id="person"></button><button id="phone" title="Telepon"></button><button id="video" title="Panggilan video"></button></header>
+      <div id="thread"></div>
+      <div id="progress" hidden></div>
+      <form id="composer">
+        <button type="button" id="attach" title="Lampiran"></button>
+        <textarea id="message" rows="1" placeholder="Tulis pesan" maxlength="8000" aria-label="Pesan"></textarea>
+        <button type="button" id="camera" title="Kamera"></button>
+        <button type="button" id="mic" title="Rekam suara"></button>
+        <button id="send" class="primary" title="Kirim"></button>
+      </form>
+    </section>
+  </main>
+  <dialog id="modal"><header><h3></h3><button id="close" title="Tutup"></button></header><div id="content"></div></dialog>
+  <dialog id="call">
+    <video id="remote" autoplay playsinline></video><video id="self" autoplay muted playsinline></video>
+    <h2 id="caller"></h2><p id="phase"></p>
+    <div class="row"><button id="answer">Terima</button><button id="mute">Bisukan</button><button id="hang" class="primary">Akhiri</button></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

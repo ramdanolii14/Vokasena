@@ -1,0 +1,9 @@
+{
+  "name": "Vokasena",
+  "short_name": "Vokasena",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffafa",
+  "theme_color": "#be2039",
+  "icons": [{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
