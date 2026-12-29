@@ -129,6 +129,7 @@ async def test(tmp):
             await b.locator('.snap').get_by_text('Sore di pantai').wait_for()
             print('VSnap OK')
             await a.click('[data-tab="admin"]')
+            await expect(a.locator('.stats strong').first).to_have_text('2')
             await a.locator('#list .item').filter(has_text=bob).click()
             await a.select_option('#content select','-1')
             await a.click('#content .primary')

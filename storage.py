@@ -224,7 +224,14 @@ class Storage:
                 used = q.run(f"SELECT COALESCE(SUM(size),0) AS n,COUNT(*) AS c FROM uploads WHERE {where}",
                              *args).one()
                 check(used['n'] + size <= cap and used['c'] < count, 'Kuota media penuh', 429)
-            check(shutil.disk_usage(self.path).free > size + 268435456, 'Ruang server terbatas', 507)
+            # Count outstanding reservations as well as existing files on disk.
+            reserved = q.run(
+                '''SELECT COALESCE(SUM(size + ((size+1048575)/1048576)*28
+                          - CAST(parts AS BIGINT)*1048604),0) AS pending
+                   FROM uploads WHERE sealed=0 AND CAST(parts AS BIGINT)*1048576<size'''
+            ).one()['pending']
+            required = int(reserved) + size + parts(size)*28 + 268435456
+            check(shutil.disk_usage(self.path).free >= required, 'Ruang server terbatas', 507)
             mid = secrets.token_bytes(16)
             q.run("""INSERT INTO uploads(id,owner_id,target,size,expires)
                      VALUES (%s,%s,%s,%s,%s)""", mid, me, target, size, now() + 7200)
@@ -339,7 +346,12 @@ class Storage:
                             (SELECT COALESCE(SUM(size),0) FROM uploads WHERE owner_id=a.id) AS reserved
                             FROM accounts a ORDER BY traffic DESC,sent DESC,id LIMIT 51 OFFSET %s""",
                          offset).rows()
-            return dict(more=len(rows) > 50,
+            totals = q.run('''SELECT COUNT(*) AS accounts,
+                              COALESCE(SUM(sent),0) AS messages,
+                              COALESCE(SUM(traffic),0) AS uploaded,
+                              (SELECT COALESCE(SUM(size),0) FROM uploads) AS reserved
+                              FROM accounts''').one()
+            return dict(totals={key:int(value) for key,value in totals.items()},more=len(rows) > 50,
                         users=[dict(id=r['id'].hex(), email=self.profile(r)['email'],
                                     sent=r['sent'], traffic=r['traffic'], reserved=int(r['reserved']),
                                     banned=r['banned']) for r in rows[:50]])

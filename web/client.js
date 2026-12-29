@@ -165,7 +165,7 @@ export class Client {
     if (!Number.isSafeInteger(f?.size) || f.size<1 || f.size>maxFile) throw Error('Ukuran media salah')
     const key = await aes(un64(f.key))
     for (let i=0; i*chunk<f.size; i++) {
-      if (this.stopped) return
+      if (this.stopped || !alive(m)) throw Error('Transfer berhenti')
       const cached = await this.db.get('chunks',[m.media,i])
       const cipher = cached || await request(partPath(m.media,i),{},true)
       const plain = await openBox(key,cipher,m.media+':'+i)

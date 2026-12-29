@@ -15,7 +15,7 @@ const types = {image:'Galeri',camera:'Kamera',file:'Dokumen',pin:'Lokasi',contac
 const date = ts => new Date(ts*1000).toLocaleDateString('id',{day:'numeric',month:'short',year:'numeric'})
 const time = ts => new Date(ts*1000).toLocaleTimeString('id',{hour:'2-digit',minute:'2-digit'})
 const size = n => n>=1e9 ? (n/1e9).toFixed(2)+' GB' : n>=1e6 ? (n/1e6).toFixed(1)+' MB' : Math.ceil(n/1000)+' KB'
-let tab='chat', peer, page=0, timer, recorder, session, stamp='', visible=80, viewedSnap
+let tab='chat', peer, page=0, timer, recorder, stamp='', visible=80, viewedSnap
 const client = new Client({
   update:render, error:toast,
   online(ok){ $('status').classList.toggle('on',ok); $('status').title = ok?'Terhubung':'Menyambungkan' },
@@ -200,6 +200,12 @@ function closeRoom() {
 const observer=new IntersectionObserver(entries=>{
   if (!peer || modal.open || $('call').open || document.hidden) return
   const messages=entries.filter(e=>e.isIntersecting).map(e=>client.history.get(e.target.dataset.id)).filter(Boolean)
+  const polls=new Set(messages.filter(m=>m.body.type==='poll').map(m=>m.id))
+  if (polls.size) {
+    for (const m of client.history.values()) {
+      if (m.sender===peer.id && m.body.type==='vote' && polls.has(m.body.poll)) messages.push(m)
+    }
+  }
   client.read(messages).catch(toast)
 },{root:thread})
 function observe() {
@@ -302,8 +308,7 @@ function populate(parent,m,messages=[]) {
         ()=>client.send(peer,{type:'vote',poll:m.id,choice:i})))
     })
     parent.append(el('small','Pilih satu jawaban'))
-    const pending=messages.filter(v=>v.body.type==='vote' && v.body.poll===m.id && !v.read)
-    if (pending.length && !modal.open) client.read(pending).catch(toast)
+
   }
 }
 
@@ -461,7 +466,12 @@ async function admin() {
   const result=await api('admin',{offset:page*50})
   if (tab!=='admin') return
   const list=$('list')
-  list.replaceChildren(el('small','Urutan berdasarkan total unggahan'))
+  const t=result.totals
+  const stats=el('div',null,'stats')
+  for (const [value,label] of [[t.accounts,'Akun'],[t.messages,'Pesan'],[size(t.uploaded),'Total unggahan'],[size(t.reserved),'Ruang dipesan']]) {
+    stats.append(copy(value,label))
+  }
+  list.replaceChildren(stats,el('small','Urutan berdasarkan total unggahan'))
   for (const user of result.users) {
     const banned=user.banned>Date.now()/1000
     const b=button('',()=>{

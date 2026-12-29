@@ -109,3 +109,12 @@ class RelayTest(unittest.TestCase):
             q.run("UPDATE envelopes SET expires=%s WHERE seq=%s", now()-1, result['seq'])
         self.db.cleanup()
         self.assertFalse(self.db.sync(self.b, 0)['inbox'])
+
+    def test_disk_reservations(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        with patch('shutil.disk_usage',return_value=SimpleNamespace(free=268435456+1500)):
+            self.db.allocate(self.a,dict(to=self.target,size=1000))
+            with self.assertRaises(Error) as exc:
+                self.db.allocate(self.a,dict(to=self.target,size=1000))
+            self.assertEqual(exc.exception.status,507)
