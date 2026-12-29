@@ -1,6 +1,8 @@
 # Vokasena
 
-Vokasena adalah aplikasi percakapan pribadi berbentuk Progressive Web App (PWA). Satu proses Python melayani antarmuka, API, notifikasi WebSocket, dan media terenkripsi. PostgreSQL menyimpan akun dan antrean pesan. Klien memakai JavaScript, Web Crypto, IndexedDB, dan WebRTC tanpa proses build frontend.
+Vokasena adalah aplikasi percakapan pribadi untuk Android dan web (PWA). Satu proses Python melayani antarmuka, API, notifikasi WebSocket, dan media terenkripsi. PostgreSQL menyimpan akun dan antrean pesan. Klien memakai JavaScript, Web Crypto, IndexedDB, dan WebRTC tanpa proses build frontend.
+
+**[Unduh artefak APK Android](https://github.com/ramdanolii14/Vokasena/actions/workflows/android.yml)** · [Panduan Android dan uji USB](android/README.md)
 
 **Status versi awal.** Gunakan untuk pengujian dengan data percobaan. Implementasi enkripsi belum diaudit secara independen. Satu alamat email terikat pada satu kunci perangkat. Menghapus data situs, kehilangan profil browser, atau kehilangan HP dapat membuat akun dan riwayat tidak dapat diakses kembali. Belum ada transfer kunci atau pemulihan akun.
 
@@ -67,7 +69,7 @@ sudo systemctl reload caddy
 sudo journalctl -u vokasena.service -n 50
 ```
 
-5. Buka domain HTTPS di Chrome Android. Pilih menu **Tambahkan ke layar utama** atau **Instal aplikasi**. Berikan izin mikrofon, lokasi, atau kamera saat diperlukan. Versi ini didistribusikan lewat web, tanpa APK.
+5. Buka domain HTTPS di Chrome Android. Pilih menu **Tambahkan ke layar utama** atau **Instal aplikasi**. Berikan izin mikrofon, lokasi, atau kamera saat diperlukan. Jika menggunakan APK, ikuti [panduan Android](android/README.md) dan masukkan alamat server di aplikasi.
 6. Untuk panggilan lintas NAT, isi ICE_SERVERS dengan STUN dan TURN milik instalasi. Contoh format ada di bawah. Kredensial yang dimasukkan akan terlihat oleh pengguna yang masuk. Gunakan kredensial TURN terbatas dan berumur pendek. Penerbitan otomatis kredensial TURN sementara belum tersedia.
 
 ```json

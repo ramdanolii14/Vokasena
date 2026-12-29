@@ -11,7 +11,7 @@ mkdir -p "$tmp/classes" "$tmp/dex" build
 "$bt/aapt2" compile --dir res -o "$tmp/res.zip"
 "$bt/aapt2" link -I "$platform" --manifest AndroidManifest.xml -A ../web \
     -o "$tmp/base.apk" "$tmp/res.zip"
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform" \
+javac -encoding UTF-8 --release 8 -classpath "$platform" \
     -d "$tmp/classes" src/id/vokasena/app/*.java
 jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 "$bt/d8" --min-api 29 --lib "$platform" --output "$tmp/dex" "$tmp/classes.jar"
