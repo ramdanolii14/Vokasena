@@ -347,6 +347,7 @@ function attachment() {
   popup('Kirim lampiran',grid)
 }
 function attach(type) {
+  if (type==='camera' && navigator.userAgent.includes('VokasenaAndroid/')) return captureAndroid(peer).catch(toast)
   const p=peer
   if (type==='poll') {
     const question=input('Pertanyaan')
@@ -587,4 +588,63 @@ async function boot() {
   main.hidden=false
   render()
 }
-boot().then(()=>{ document.body.dataset.ready='1' }).catch(toast)
+boot().then(()=>{ document.body.dataset.ready='1' }).catch(e=>{
+  if (navigator.userAgent.includes('VokasenaAndroid/')) {
+    $('hint').textContent='Server tidak terhubung. Periksa jaringan atau tekan Kembali untuk mengatur server.'
+  } else toast(e)
+})
+
+// The Android client exports decrypted media only after the system document
+// picker has supplied a destination to the Activity.
+if (navigator.userAgent.includes('VokasenaAndroid/')) {
+  window.addEventListener('message',async event=>{
+    const port=event.ports[0]
+    if (!port || typeof event.data!=='string' || !event.data.startsWith(location.origin+'/local/')) return
+    try {
+      const response=await fetch(event.data)
+      if (!response.ok) throw Error('Media tidak tersedia')
+      const reader=response.body.getReader()
+      for (;;) {
+        const {done,value}=await reader.read()
+        if (done) break
+        for (let p=0;p<value.length;p+=196608) {
+          let text=''
+          const end=Math.min(value.length,p+196608)
+          for (let q=p;q<end;q+=8192) text+=String.fromCharCode(...value.subarray(q,Math.min(q+8192,end)))
+          await new Promise(resolve=>{
+            port.onmessage=()=>resolve()
+            port.postMessage('data:'+btoa(text))
+          })
+        }
+      }
+      port.postMessage('done')
+    } catch(e) { port.postMessage('failed') }
+  })
+}
+
+async function captureAndroid(p) {
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}})
+  const preview=el('video',null,'media')
+  preview.autoplay=preview.playsInline=preview.muted=true
+  preview.srcObject=stream
+  const stop=()=>stream.getTracks().forEach(t=>t.stop())
+  modal.addEventListener('close',stop,{once:true})
+  popup('Kamera',preview,button('Ambil foto',async()=>{
+    if (!preview.videoWidth) throw Error('Kamera sedang disiapkan')
+    const canvas=el('canvas')
+    canvas.width=preview.videoWidth
+    canvas.height=preview.videoHeight
+    canvas.getContext('2d').drawImage(preview,0,0)
+    stop()
+    const jpeg=await new Promise(done=>canvas.toBlob(done,'image/jpeg',0.93))
+    if (!jpeg || !modal.open) return
+    const file=new File([jpeg],'Kamera-'+Date.now()+'.jpg',{type:'image/jpeg'})
+    const view=el('img',null,'media')
+    view.src=URL.createObjectURL(file)
+    modal.addEventListener('close',()=>URL.revokeObjectURL(view.src),{once:true})
+    popup('Kamera',view,button('Kirim ke '+p.name,()=>{
+      modal.close()
+      return client.send(p,{type:'camera'},file)
+    },'send','primary'))
+  },'camera','primary'))
+}

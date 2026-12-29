@@ -1,0 +1,28 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'web/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Android SDK
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - name: Build and verify Vokasena
+        run: bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vokasena-0.1.0-debug
+          path: |
+            android/build/*.apk
+            android/build/SHA256SUMS
+          if-no-files-found: error

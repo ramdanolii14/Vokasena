@@ -10,3 +10,7 @@ node_modules/
 playwright-report/
 test-results/
 .codex/
+android/build/
+*.jks
+*.p12
+*.keystore
