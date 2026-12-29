@@ -1,0 +1,24 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createuser "$USER"
+          sudo -u postgres createdb -O "$USER" vokasena_ci
+          pip install -r requirements.txt
+          TEST_DATABASE_URL='dbname=vokasena_ci' python -m unittest discover -s tests -v
+      - name: Browser flows
+        if: hashFiles('tests/browser.py') != ''
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          TEST_DATABASE_URL='dbname=vokasena_ci' PYTHONPATH=. python tests/browser.py
