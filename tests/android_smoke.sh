@@ -7,6 +7,7 @@ trap 'kill "$relay" 2>/dev/null || true' EXIT
 adb reverse tcp:8080 tcp:8080
 adb install "$1"
 adb shell am start -W -n id.vokasena.app/.MainActivity
+sleep 3
 python3 - <<'PY'
 import re
 import subprocess
