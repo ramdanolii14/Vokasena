@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.vokasena/
+*.sqlite*
+*.pem
+*.key
+node_modules/
+playwright-report/
+test-results/
