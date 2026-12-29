@@ -28,6 +28,8 @@ jobs:
           if-no-files-found: error
   emulator:
     needs: apk
+    env:
+      ANDROID_AVD_HOME: /tmp/vokasena-avd
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -43,14 +45,21 @@ jobs:
           sudo chown "$USER" /dev/kvm
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           "$sdk/sdkmanager" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64" > /tmp/sdk.log
-          echo no | "$sdk/avdmanager" create avd -n vokasena -k "system-images;android-35;google_apis;x86_64" -d pixel_5
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$sdk/avdmanager" create avd -n vokasena -k "system-images;android-35;google_apis;x86_64" -d pixel_5 -p "$ANDROID_AVD_HOME/vokasena.avd"
+          test -f "$ANDROID_AVD_HOME/vokasena.avd/config.ini"
+          printf "avd.ini.encoding=UTF-8\npath=%s/vokasena.avd\ntarget=android-35\n" "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/vokasena.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx vokasena
       - name: Install and start the APK
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd vokasena -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd vokasena -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -camera-back none -camera-front none > /tmp/emulator.log 2>&1 &
           trap 'adb emu kill || true' EXIT
-          timeout 180 adb wait-for-device || { tail -50 /tmp/emulator.log; exit 1; }
+          emupid=$!
+          sleep 4
+          kill -0 "$emupid" || { tail -50 /tmp/emulator.log; exit 1; }
+          timeout 65 adb wait-for-device || { tail -50 /tmp/emulator.log; exit 1; }
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell wm dismiss-keyguard
           adb shell settings put global window_animation_scale 0
