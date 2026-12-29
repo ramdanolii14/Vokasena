@@ -15,7 +15,10 @@ export function api(path, data={}) {
   return request(path,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'application/json'}})
 }
 const partPath = (id,i) => 'media/'+id+'/'+i
-const alive = m => m.kind !== 1 || Date.now() < (m.created + 86400)*1000
+const alive = m => {
+  if (m.kind===1) return Date.now() < (m.created+86400)*1000
+  return !m.pending || Date.now() < (m.created+7*86400)*1000
+}
 const expiry = m => m.kind === 1 ? (m.created+86400)*1000 : 0
 
 export class Client {
@@ -148,7 +151,16 @@ export class Client {
     return m
   }
 
-  async download(m) {
+  async accept(m, progress) {
+    if (this.receiving.has(m.id) || this.receiving.size>=2) throw Error('Tunggu unduhan lain selesai')
+    const space = await navigator.storage.estimate()
+    if (space.quota-space.usage < m.body.file.size*1.01) throw Error('Ruang penyimpanan browser tidak cukup')
+    this.receiving.add(m.id)
+    try { await this.download({...m,pending:false},progress) }
+    finally { this.receiving.delete(m.id) }
+  }
+
+  async download(m, progress) {
     const f = m.body.file
     if (!Number.isSafeInteger(f?.size) || f.size<1 || f.size>maxFile) throw Error('Ukuran media salah')
     const key = await aes(un64(f.key))
@@ -159,6 +171,7 @@ export class Client {
       const plain = await openBox(key,cipher,m.media+':'+i)
       if (plain.byteLength !== Math.min(chunk,f.size-i*chunk)) throw Error('Media tidak lengkap')
       if (!cached) await this.db.put('chunks',[m.media,i],cipher)
+      if (progress) progress(Math.min(100,Math.round((i+1)*chunk/f.size*100)))
     }
     await this.db.save('media',m.media,{...f,expires:expiry(m)})
     await this.keep(m)
@@ -200,7 +213,10 @@ export class Client {
               signals.push(m.id)
               await this.events.signal(peer,m.body)
             } else if (this.history.has(m.id)) {
-              delivered.push(m.id)
+              if (!this.history.get(m.id).pending) delivered.push(m.id)
+            } else if (m.media && (m.body.file?.size>32*1024*1024 || !peer.saved)) {
+              await this.keep({...m,pending:true})
+              this.events.update()
             } else if (m.media) {
               if (this.receiving.size >= 2) continue
               this.receiving.add(m.id)
@@ -227,7 +243,7 @@ export class Client {
   }
 
   async read(list) {
-    const unread = list.filter(m=>m.to===this.me.id && !m.read && !m.reading)
+    const unread = list.filter(m=>m.to===this.me.id && !m.pending && !m.read && !m.reading)
     if (!unread.length || document.hidden) return
     for (const m of unread) m.reading = true
     try {

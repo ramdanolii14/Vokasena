@@ -117,3 +117,5 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
 .snap a{font-size:14px}
 #list>small{padding:10px;display:block}
 #toast{pointer-events:none}
+#notice{font-size:13px}
+#mic.recording{background:var(--rose)}

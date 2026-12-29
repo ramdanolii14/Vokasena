@@ -208,7 +208,7 @@ function observe() {
 }
 function display(messages) {
   const recent=messages.filter(m=>m.body.type!=='vote').slice(-visible)
-  const next=peer.id+':'+visible+':'+messages.length+':'+recent.map(m=>m.seq+'-'+m.state).join(',')
+  const next=peer.id+':'+visible+':'+messages.length+':'+recent.map(m=>m.seq+'-'+m.state+'-'+Boolean(m.pending)).join(',')
   if (next===stamp) return
   const bottom=!stamp || thread.scrollHeight-thread.scrollTop-thread.clientHeight < 90
   const before=thread.scrollHeight
@@ -230,7 +230,7 @@ function display(messages) {
     const mine=m.sender===client.me.id
     const bubble=nodes.get(m.id)||el('article',null,'bubble'+(mine?' mine':''))
     bubble.dataset.id=m.id
-    if (!nodes.has(m.id) || m.body.type==='poll') {
+    if (!nodes.has(m.id) || m.body.type==='poll' || (!m.pending && bubble.querySelector('.receive'))) {
       bubble.replaceChildren()
       populate(bubble,m,messages)
     }
@@ -255,6 +255,21 @@ function populate(parent,m,messages=[]) {
   if (b.text) parent.append(el('div',String(b.text)))
   if (m.media && b.file) {
     const f=b.file
+    if (m.pending) {
+      const download=button('Unduh '+String(f.name)+' · '+size(f.size),async()=>{
+        const original=download.textContent
+        download.disabled=true
+        try {
+          await client.accept(m,n=>{download.textContent='Mengunduh '+n+'%'})
+          if (m.kind===1 && modal.open) modal.close()
+        } finally {
+          download.disabled=false
+          download.textContent=original
+        }
+      },null,'receive')
+      parent.append(download)
+      return
+    }
     const url='/local/'+client.db.name+'/'+m.media
     const tag=({image:'img',video:'video',audio:'audio'})[String(f.type).split('/')[0]]
     if (['img','video','audio'].includes(tag) && b.type!=='file') {
